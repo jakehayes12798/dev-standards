@@ -10,7 +10,7 @@ Apply these rules when writing or reviewing T-SQL. Each rule gives the reason, s
 ## Names
 
 - Tables are singular PascalCase (`Customer`, not `Customers`). Columns are PascalCase.
-- Use letters and digits only in object and column names: no spaces, hyphens, underscores or special characters, so a name never needs square brackets. A name that must be bracketed is one every query and every mapping has to remember to bracket.
+- Use letters and digits only in table, view and column names, and in the name part of other objects: no spaces, hyphens, underscores or special characters, so a name never needs square brackets. A name that must be bracketed is one every query and every mapping has to remember to bracket. The conventional prefixes and separators are the exception: `usp_` on procedures and `PK_`, `UX_`, `DF_`, `IX_` patterns on constraints and indexes.
 - Rename a name received from outside (a vendor file column, say) in the first table you own.
 
 ## Data types
