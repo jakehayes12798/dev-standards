@@ -4,6 +4,10 @@ Personal engineering standards that travel with me. It is a Claude Code plugin, 
 
 Skills: `sql-standards` (SQL Server), `csharp-standards` (C# and .NET), `angular-standards` (Angular and TypeScript) and `engineering-conventions` (existing conventions versus better options, proactive feedback, commit messages, pull request scope, comments, folder structure).
 
+## Precedence
+
+Each skill opens with a precedence rule: these standards win over a project's own written standards, with three limits (an explicit user instruction wins; rules enforced by tooling are followed and flagged; never pick a side silently). Where a project's document is stale, that is the cue to update it.
+
 ## Layout
 
 ```

@@ -7,6 +7,16 @@ description: SQL Server standards for writing or reviewing T-SQL, table designs 
 
 Apply these rules when writing or reviewing T-SQL. Each rule gives the reason, so you can judge an edge case instead of following the rule blindly. When a rule has to be broken, say why in a `-- why:` comment.
 
+## Precedence
+
+These are the owner's current standards, and they are updated more often than most project documents. Where they disagree with a project's own written standards (an `AGENTS.md`, `CLAUDE.md`, `docs/standards` folder, `CONTRIBUTING` file or similar), follow these. Where these are silent, follow the project.
+
+Three limits:
+
+1. An explicit instruction from the user in the conversation beats everything, including this file.
+2. A rule that the project's tooling enforces (an analyzer, linter, formatter, required file layout or CI check) is followed even when it disagrees with this file, because breaking it fails the build. Say so, so the tooling or this file can be changed.
+3. Never pick a side silently. When you follow these over a project's written standard, or defer to enforced tooling over these, say so in one line and name both rules, so the owner can update whichever is out of date.
+
 ## Names
 
 - Tables are singular PascalCase (`Customer`, not `Customers`). Columns are PascalCase.

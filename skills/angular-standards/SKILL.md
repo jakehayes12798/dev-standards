@@ -7,6 +7,16 @@ description: Angular and TypeScript standards for modern (v19+) applications. Us
 
 These assume Angular v19 or later, where standalone is the default. On an older version, upgrade first rather than adding compatibility shims. Check API stability against the version in use before relying on a newer feature.
 
+## Precedence
+
+These are the owner's current standards, and they are updated more often than most project documents. Where they disagree with a project's own written standards (an `AGENTS.md`, `CLAUDE.md`, `docs/standards` folder, `CONTRIBUTING` file or similar), follow these. Where these are silent, follow the project.
+
+Three limits:
+
+1. An explicit instruction from the user in the conversation beats everything, including this file.
+2. A rule that the project's tooling enforces (an analyzer, linter, formatter, required file layout or CI check) is followed even when it disagrees with this file, because breaking it fails the build. Say so, so the tooling or this file can be changed.
+3. Never pick a side silently. When you follow these over a project's written standard, or defer to enforced tooling over these, say so in one line and name both rules, so the owner can update whichever is out of date.
+
 ## TypeScript
 
 - Turn on strict mode (`strict`, plus `noImplicitOverride` and `noUncheckedIndexedAccess`) and keep it on.
