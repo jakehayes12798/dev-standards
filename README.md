@@ -2,14 +2,17 @@
 
 Personal engineering standards that travel with me. It is a Claude Code plugin, so Claude applies the rules when it writes or reviews code, and the rules are plain Markdown a person can read.
 
-Currently one skill: `sql-standards` (SQL Server).
+Skills: `sql-standards` (SQL Server), `csharp-standards` (C# and .NET), `angular-standards` (Angular and TypeScript) and `engineering-conventions` (existing conventions versus better options, proactive feedback, commit messages, pull request scope, comments, folder structure).
 
 ## Layout
 
 ```
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   lets this repo act as a plugin marketplace
-skills/sql-standards/SKILL.md     the SQL Server rules, with the reason for each
+skills/sql-standards/SKILL.md          SQL Server rules, with the reason for each
+skills/csharp-standards/SKILL.md       C# and .NET rules
+skills/angular-standards/SKILL.md      Angular and TypeScript rules
+skills/engineering-conventions/SKILL.md  language-agnostic conventions
 ```
 
 ## Use it in any project

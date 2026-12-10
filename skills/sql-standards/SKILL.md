@@ -61,6 +61,27 @@ An exception needs a `-- why:` comment and is limited to queries where an approx
 - Parameterize values in dynamic SQL and wrap identifiers in `QUOTENAME`.
 - Keep objects in a schema that reflects their purpose, not `dbo`.
 
+## Constraints and indexes
+
+- Name constraints and indexes by pattern: `PK_{Table}`, `FK_{Table}_{ReferencedTable}`, `UX_{Table}_{Columns}` for unique, `DF_{Table}_{Column}` for defaults, `IX_{Table}_{Columns}` for indexes, `CK_{Table}_{Rule}` for checks. A generated name like `PK__Customer__A4AE64D8` is different on every server and impossible to reference in a script.
+- Declare foreign keys, unique constraints and check constraints in the database. The database is the only place that enforces them for every writer. Index the foreign-key columns you join or delete through.
+- Index for the queries that exist: put equality columns before range columns, use `INCLUDE` for columns only selected, and use a filtered index for a hot subset. Do not add an index "just in case"; each one slows every write.
+- Create constraints `WITH CHECK` so they are trusted by the optimizer. An untrusted constraint is not used to simplify plans.
+
+## Common traps
+
+- **`NOT IN` with a nullable column** returns no rows if the subquery yields a `NULL`. Use `NOT EXISTS`.
+- **`TOP` without `ORDER BY`** returns an arbitrary set. Always order, with a tiebreaker column when the sort key is not unique.
+- **`MERGE`** has a history of concurrency and correctness bugs. Prefer separate `UPDATE` and `INSERT` in a transaction, or, if you must use it, add `HOLDLOCK` and test the concurrent case.
+- **Identity values:** use `OUTPUT` or `SCOPE_IDENTITY()`, never `@@IDENTITY`, which can return a value from a trigger.
+- **`DISTINCT` to hide duplicates** from a join usually hides a wrong join. Fix the join.
+- **Scalar functions and multi-statement table functions** in a `SELECT` or `WHERE` often run row by row. Prefer an inline table-valued function or a join.
+- **Implicit conversions** (comparing a `VARCHAR` column to an `NVARCHAR` parameter, or text to a number) silently stop index use. Match the types.
+- **`SELECT INTO` and temp tables** carry the source types. Check them.
+- **`ORDER BY` in a view** does nothing guaranteed. Order in the outer query.
+- **Retry on deadlock and timeout** (error 1205) in the caller, with a bounded number of attempts, and keep transactions short and ordered the same way across code paths.
+- Do not use `sp_` as a procedure prefix; SQL Server looks in `master` first.
+
 ## Database changes
 
 Ship a database change as a new, timestamped, immutable script. Do not edit a script that has already been applied.

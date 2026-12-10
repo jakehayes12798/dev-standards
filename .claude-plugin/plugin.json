@@ -1,7 +1,7 @@
 {
   "name": "dev-standards",
   "description": "Personal engineering standards, starting with SQL Server. Gives Claude the rules to apply when writing or reviewing code.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Jake Hayes"
   }
