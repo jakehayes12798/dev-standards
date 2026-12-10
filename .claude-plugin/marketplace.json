@@ -1,0 +1,13 @@
+{
+  "name": "jakehayes12798-standards",
+  "owner": {
+    "name": "Jake Hayes"
+  },
+  "plugins": [
+    {
+      "name": "dev-standards",
+      "source": "./",
+      "description": "Personal engineering standards, starting with SQL Server."
+    }
+  ]
+}

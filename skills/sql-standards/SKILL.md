@@ -1,0 +1,66 @@
+---
+name: sql-standards
+description: SQL Server standards for writing or reviewing T-SQL, table designs and stored procedures. Use when creating or changing tables, columns, data types, timestamps, queries, views or procedures, or when reviewing SQL for correctness and performance.
+---
+
+# SQL Server standards
+
+Apply these rules when writing or reviewing T-SQL. Each rule gives the reason, so you can judge an edge case instead of following the rule blindly. When a rule has to be broken, say why in a `-- why:` comment.
+
+## Names
+
+- Tables are singular PascalCase (`Customer`, not `Customers`). Columns are PascalCase.
+- Use letters and digits only in object and column names: no spaces, hyphens, underscores or special characters, so a name never needs square brackets. A name that must be bracketed is one every query and every mapping has to remember to bracket.
+- Rename a name received from outside (a vendor file column, say) in the first table you own.
+
+## Data types
+
+- **Store a value in its real type.** A number is `INT`, `BIGINT` or `DECIMAL(p,s)`, never text. A date is `DATE` or `DATETIME2(n)`, never text. A value that arrives as text is converted when loaded, and a load that cannot convert a value fails instead of storing the text.
+- **Amounts are `DECIMAL(p,s)`**, never `MONEY`, `SMALLMONEY`, `FLOAT` or `REAL`. Decimal is exact and the others round in ways that surprise people.
+- **Choose the date type by meaning.** A calendar day (order date, birth date) is `DATE`: 3 bytes, no invented time. `DATETIME2` there stores a made-up midnight in 6 to 8 bytes. A moment (a load, a log entry, a change) is `DATETIME2(n)` with `n` set for the precision needed: `(0)` whole seconds, `(3)` milliseconds. Do not default to `(7)`. Never use `DATETIME` or `SMALLDATETIME`.
+- **Choose the text type by where the value comes from.** `VARCHAR(n)` for identifiers and codes issued by a plain-ASCII system (SKUs, item numbers, order numbers, status codes). `NVARCHAR(n)` for text a person writes or reads (names, descriptions, addresses, notes). `CHAR(n)` only when the value is always exactly `n` characters. Never `CHAR` for a value whose length varies, because it pads with trailing spaces and that leads to `TRIM` everywhere.
+- **Match the type of what you join or compare to.** Joining `NVARCHAR` to `VARCHAR` converts the `VARCHAR` side for every row and can stop an index being used.
+- Always state a length, precision and scale. A `VARCHAR` with no length is length 1 in a variable and 30 in a `CAST`, which truncates silently. Size from the longest real value plus room to grow. Reserve `(MAX)` for values that can genuinely exceed 4,000 characters or 8,000 bytes.
+- Columns are `NOT NULL` unless the domain genuinely needs an optional value. Do not create a column that is always `NULL`.
+
+## Keys
+
+- The default primary key is a generated `{TableName}Id` column. A natural key is acceptable only for a short, stable key on a reference list or a reloaded snapshot that nothing references through a composite foreign key. Then name the constraint for the table (`PK_{TableName}`) and key on the business values, for example `(StoreCode, Sku)`.
+
+## Load and audit timestamps
+
+The database sets these, never the writing program.
+
+- **Created or loaded:** a `NOT NULL` column with a `DEFAULT`, for example `LoadedDate DATETIME2(0) NOT NULL` with `DEFAULT SYSUTCDATETIME()`. The writer leaves the column out of its insert or bulk copy.
+- **Last changed:** an `AFTER UPDATE` trigger. A default only runs on insert, so a default alone leaves the value at the creation time for every later edit.
+- Store timestamps in UTC.
+
+A timestamp the writer is trusted to set is one someone forgets to set, and nothing fails to say so. For a table a program empties and refills, replace the rows inside one transaction so readers never see an empty or half-loaded table.
+
+## Queries
+
+- **Reference a CTE once.** SQL Server does not materialize a CTE, so referencing it twice runs it twice. When a result is needed more than once, materialize it into a temp table. A recursive CTE is the exception.
+- **Temp tables, not table variables.** A temp table has column statistics; a table variable has none (only a row count on SQL Server 2019 and later), so plans built on one guess badly once the data is not tiny. A table-valued parameter is the exception, with a `-- why:` comment.
+- **Filter first, carry only what you need.** In a multi-step procedure, apply filters in the first step that reads a table and carry forward only the rows and columns later steps use. Reduce, then join, then shape the result.
+- **Predicates must be SARGable.** Keep the column bare on one side of the comparison and put any function, calculation or conversion on the other side. `WHERE OrderDate >= '20260101' AND OrderDate < '20270101'`, not `WHERE YEAR(OrderDate) = 2026`. Other breaks: `ISNULL(Column, '') = @Value`, a `LIKE` that starts with `%`, comparing columns of different types, and `TRIM` on a column in a join. Fix the stored data or column type instead of converting at query time.
+- **Schema-qualify every object** a statement refers to (`Sales.Customer`). An unqualified name resolves against the caller's default schema first, so the same text can reach different objects and plans.
+- Join with explicit `INNER JOIN` or `LEFT JOIN ... ON`. End every statement with a semicolon. Never `SELECT *` in committed code. Compare to `NULL` with `IS NULL`, never `= NULL`. Use `!=`, and `COUNT(*)` to count rows.
+
+## No NOLOCK, no READ UNCOMMITTED
+
+Do not use `WITH (NOLOCK)` or `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED`; they are the same thing. `NOLOCK` does not mean "free of waiting". It means the query reads data that is not committed: a row a transaction later rolls back, missed rows, the same row twice while pages split, or an error when a page moves. For commerce, inventory, pricing or money that means wrong figures reaching a customer or a feed, with nothing in the result to show it.
+
+If readers waiting on writers is the problem, turn on row versioning for the database: `ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`. It is a database option, not a session setting, and it uses `tempdb` space for row versions, so it is the database owner's deliberate change. Check whether it is on before removing `NOLOCK` from existing code, because removing the hint without it can introduce blocking.
+
+An exception needs a `-- why:` comment and is limited to queries where an approximate answer is acceptable and no one acts on the result, such as a rough row count for monitoring a very large table.
+
+## Procedures
+
+- Begin every procedure with `SET NOCOUNT ON;`. A procedure that modifies data also sets `SET XACT_ABORT ON;`, wraps its body in `TRY`/`CATCH`, rolls back any open transaction in the `CATCH`, logs, and rethrows with `THROW;`. A `CATCH` that logs without rethrowing turns a failed run into a successful one.
+- Wrap the body of a multi-statement procedure in `BEGIN ... END`.
+- Parameterize values in dynamic SQL and wrap identifiers in `QUOTENAME`.
+- Keep objects in a schema that reflects their purpose, not `dbo`.
+
+## Database changes
+
+Ship a database change as a new, timestamped, immutable script. Do not edit a script that has already been applied.

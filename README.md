@@ -1,0 +1,34 @@
+# dev-standards
+
+Personal engineering standards that travel with me. It is a Claude Code plugin, so Claude applies the rules when it writes or reviews code, and the rules are plain Markdown a person can read.
+
+Currently one skill: `sql-standards` (SQL Server).
+
+## Layout
+
+```
+.claude-plugin/plugin.json        plugin manifest
+.claude-plugin/marketplace.json   lets this repo act as a plugin marketplace
+skills/sql-standards/SKILL.md     the SQL Server rules, with the reason for each
+```
+
+## Use it in any project
+
+Install as a Claude Code plugin (works in every repo once installed):
+
+```
+/plugin marketplace add jakehayes12798/dev-standards
+/plugin install dev-standards@jakehayes12798-standards
+```
+
+The repo is private, so the machine needs GitHub access to it (`gh auth login`).
+
+Other ways to reference it from a repo:
+
+- **Import into a repo's `CLAUDE.md`:** clone this repo to a known path and add `@/path/to/dev-standards/skills/sql-standards/SKILL.md`.
+- **Link in docs:** link to the file on GitHub from a README or pull request template.
+- **Git submodule:** add it as a submodule when a repo needs the rules pinned to a version.
+
+## Adding a standard
+
+Add a folder under `skills/` with a `SKILL.md` that has `name` and `description` frontmatter, then bump `version` in `.claude-plugin/plugin.json`. Keep rules general and give the reason with each one.
