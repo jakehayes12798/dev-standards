@@ -95,3 +95,36 @@ An exception needs a `-- why:` comment and is limited to queries where an approx
 ## Database changes
 
 Ship a database change as a new, timestamped, immutable script. Do not edit a script that has already been applied.
+
+### Environment-sensitive scripts detect their environment
+
+A script that touches configs, parameters or anything else that differs between Test and Production works out which environment it is running in from the server. It does not take the environment from a variable someone has to edit before running. Deployers run scripts unedited, and a setting that must be changed by hand is one that gets forgotten, so a Test value lands in Production without anything failing.
+
+- Derive the environment from `@@SERVERNAME`. It includes the instance name, so compare with `LIKE 'ServerName%'`, not `=`.
+- Fail closed. When the server matches no known environment, `THROW` with a message that names the server and says nothing was changed. Never default to one environment.
+- Do the check before the first change, then look up environment-specific keys (such as `@EnvironmentId`) from the result.
+- Declare `@ScriptName` and `@Msg` earlier in the script, so the error names the script that refused to run.
+- Keep the server names in a `-- why:` comment, because they are the one part that changes if a host is renamed.
+- A script with nothing environment-sensitive does not need the check.
+
+```sql
+-- why: deployers run scripts unedited, so the environment comes from the server rather than a setting someone must
+-- change. HRMT-DB-02 hosts Test and HRM-DB-02 hosts Production; @@SERVERNAME includes the instance name, hence LIKE.
+DECLARE @Environment VARCHAR(100)
+    = CASE
+        WHEN @@SERVERNAME LIKE 'HRMT-DB-02%' THEN 'Test'
+        WHEN @@SERVERNAME LIKE 'HRM-DB-02%' THEN 'Production'
+    END;
+
+IF @Environment IS NULL
+BEGIN
+    SET @Msg = @ScriptName + ': server ''' + @@SERVERNAME
+        + ''' is neither HRMT-DB-02 (Test) nor HRM-DB-02 (Production). Nothing was changed.';
+    THROW 50005, @Msg, 1;
+END;
+
+SELECT @EnvironmentId = ce.ID
+FROM [Applications].[Config].[Config_Environment] AS ce
+WHERE ce.Environment = @Environment
+    AND ce.IsActive = 1;
+```
